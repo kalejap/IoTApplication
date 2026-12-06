@@ -92,6 +92,19 @@ public:
         for (size_t i = 0; i < count; ++i)
             childAt(i)->registerWithMqtt();
     }
+
+    void setUniqueIdPrefix(const char* prefix) override
+    {
+        const size_t count = childCount();
+        for (size_t i = 0; i < count; ++i)
+        {
+            IoTHADeviceWrapperBase* child = childAt(i);
+            if (child)
+            {
+                child->setUniqueIdPrefix(prefix);
+            }
+        }
+    }
 };
 
 #endif // IOTHACOMPOSITEDEVICEWRAPPERBASE_H

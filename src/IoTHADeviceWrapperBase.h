@@ -22,6 +22,7 @@
 #define IOTHADEVICEWRAPPERBASE_H
 
 #include <ArduinoHA.h>
+#include <string.h>
 
 // Forward declarations — allow IoTDevice friend and accept() signature without full includes.
 class IoTDevice;
@@ -43,11 +44,49 @@ class IoTHADeviceWrapperBase
 
 public:
     /**
-     * @brief Default constructor.
-     *
-     * Constructs a new IoTHADeviceWrapperBase object.
+     * @brief Default constructor — for composite wrappers that have no unique ID of their own.
      */
     IoTHADeviceWrapperBase() = default;
+
+    /**
+     * @brief Construct with a unique ID suffix.
+     *
+     * Copies uniqueIdSuffix into an internal buffer.  Derived leaf wrappers
+     * (IoTHASensorNumberWrapper, IoTHASwitchWrapper) pass this buffer — which is
+     * populated here, before any member is initialised — to their underlying
+     * HA entity.  This guarantees the pointer stored by the HA entity remains valid
+     * for the lifetime of the wrapper.
+     *
+     * @param uniqueIdSuffix  Sensor/switch type identifier, unique within the device
+     *                        (e.g. "wifi_rssi", "relay_heat").  A device-unique prefix
+     *                        is prepended later via setUniqueIdPrefix().
+     */
+    explicit IoTHADeviceWrapperBase(const char* uniqueIdSuffix)
+    {
+        strncpy(_uniqueIdBuf, uniqueIdSuffix, sizeof(_uniqueIdBuf) - 1);
+        _uniqueIdBuf[sizeof(_uniqueIdBuf) - 1] = '\0';
+    }
+
+    /**
+     * @brief Prepend a device-unique prefix to the entity unique ID.
+     *
+     * Called by IoTDevice::setComponentsUniqueIdPrefix() after the device MAC is
+     * known (inside IoTApplication::setupHA()), before MQTT connects and the
+     * discovery message is sent.  Since the underlying HA entity stores a pointer
+     * to _uniqueIdBuf, the discovery message automatically picks up the new value.
+     *
+     * Override in composite wrappers to propagate the prefix to child entities.
+     *
+     * @param prefix  Short device-unique string (e.g. 4-char MAC hash "3A7F").
+     */
+    virtual void setUniqueIdPrefix(const char* prefix)
+    {
+        // "%.4s_%.42s" caps prefix to 4 chars and suffix to 42 chars:
+        // max output = 4 + 1 + 42 = 47 chars, which fits in _uniqueIdBuf[48] with null.
+        char built[sizeof(_uniqueIdBuf)];
+        snprintf(built, sizeof(built), "%.4s_%.42s", prefix, _uniqueIdBuf);
+        memcpy(_uniqueIdBuf, built, sizeof(_uniqueIdBuf));
+    }
 
     /**
      * @brief Virtual destructor.
@@ -55,6 +94,13 @@ public:
      * Ensures proper cleanup of derived classes.
      */
     virtual ~IoTHADeviceWrapperBase() = default;
+
+    /**
+     * @brief Returns the current full unique ID string (suffix or prefixed suffix).
+     *
+     * Valid after construction.  Reflects any prefix applied via setUniqueIdPrefix().
+     */
+    const char* uniqueIdBuf() const { return _uniqueIdBuf; }
 
     /**
      * @brief Publish the current value or state to Home Assistant.
@@ -120,6 +166,16 @@ public:
     virtual void registerWithMqtt() {}
 
 protected:
+    /**
+     * @brief Persistent buffer holding the entity unique ID.
+     *
+     * Leaf wrappers (IoTHASensorNumberWrapper, IoTHASwitchWrapper) initialise their
+     * HA entity with a pointer to this buffer.  Composite wrappers leave the buffer
+     * zeroed and do not use it directly.  Sized to hold a 4-char MAC hash prefix + "_" +
+     * a typical sensor suffix with room to spare.
+     */
+    char _uniqueIdBuf[48] = {};
+
     /**
      * @brief Initialise the device/sensor on application start-up.
      *

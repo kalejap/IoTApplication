@@ -76,7 +76,8 @@ public:
      *                   If false, pin LOW = switch ON (active-low relay).
      */
     IoTHASwitchWrapper(uint8_t pin, const char* uid, bool activeHigh = true)
-        : _switch(uid)
+        : IoTHADeviceWrapperBase(uid)
+        , _switch(_uniqueIdBuf)
         , _pin(pin)
         , _activeHigh(activeHigh)
         , _uid(uid)
