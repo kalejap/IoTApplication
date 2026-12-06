@@ -403,6 +403,16 @@ void IoTApplication::setupHA()
     WiFi.macAddress(mac);
     _haDevice.setUniqueId(mac, sizeof(mac));
 
+    // Build a 4-char hex hash of the full MAC so every sensor/switch unique_id is
+    // globally unique across devices of the same firmware type.
+    uint16_t macHash = 5381u;
+    for (uint8_t i = 0; i < WL_MAC_ADDR_LENGTH; ++i)
+        macHash = static_cast<uint16_t>(((macHash << 5) + macHash) ^ mac[i]);
+
+    static char s_idPrefix[5];
+    snprintf(s_idPrefix, sizeof(s_idPrefix), "%04X", macHash);
+    _pIoTDevice->setComponentsUniqueIdPrefix(s_idPrefix);
+
     // DeviceProperties strings are in PROGMEM — copy to static RAM buffers for the HA library.
     static char s_name[32], s_model[32], s_manufacturer[32], s_version[16];
     strncpy_P(s_name,         _pIoTDevice->deviceProperties().deviceName,    sizeof(s_name)         - 1);

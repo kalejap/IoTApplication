@@ -341,6 +341,22 @@ class IoTDevice
     }
 
     /**
+     * @brief Prepend a device-unique prefix to every registered component's entity ID.
+     *
+     * Call from IoTApplication::setupHA() after the device MAC is known, before MQTT
+     * connects and discovery messages are sent.  Each component's underlying HA entity
+     * will use "{prefix}_{suffix}" as its unique_id, making it globally unique even
+     * when multiple devices of the same firmware type are connected to the broker.
+     *
+     * @param prefix  Short device-unique string (e.g. 4-char MAC hash "3A7F").
+     */
+    void setComponentsUniqueIdPrefix(const char* prefix)
+    {
+        for (uint8_t i = 0; i < _componentCount; ++i)
+            _components[i]->setUniqueIdPrefix(prefix);
+    }
+
+    /**
      * @brief Assemble statusJSON() results from all components into a flat JSON array.
      *        Returns "[]" when no component has status to report.
      */

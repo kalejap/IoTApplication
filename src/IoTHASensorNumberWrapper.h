@@ -42,7 +42,10 @@ public:
     /**
      * @brief Construct a new IoTHASensorNumberWrapper object.
      *
-     * @param uniqueId The unique ID of the sensor. It must be unique within your device.
+     * @param uniqueId  Sensor type suffix, unique within the device (e.g. "wifi_rssi").
+     *                  A device-unique prefix is prepended automatically by
+     *                  IoTDevice::setComponentsUniqueIdPrefix() before MQTT connects,
+     *                  making the final entity ID globally unique across all devices.
      * @param precision The precision of the floating point number displayed in the HA panel (default: PrecisionP0).
      * @param features Bitmask of features to enable for the sensor (default: DefaultFeatures).
      */
@@ -51,7 +54,8 @@ public:
         const HABaseDeviceType::NumberPrecision precision = HABaseDeviceType::PrecisionP0,
         const uint16_t features = HASensor::DefaultFeatures
     )
-        : _sensor(uniqueId, precision, features)
+        : IoTHADeviceWrapperBase(uniqueId)
+        , _sensor(_uniqueIdBuf, precision, features)
         , _currentValue{}
     {}
 

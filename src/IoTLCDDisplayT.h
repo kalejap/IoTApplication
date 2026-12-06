@@ -44,7 +44,7 @@ struct IoTLCDDriverTraits
 {
     static TDriver make(uint8_t address, uint8_t cols, uint8_t rows)
     {
-        return TDriver(address, cols, rows);
+        return TDriver(address);
     }
 
     static void begin(TDriver& lcd, uint8_t cols, uint8_t rows)
